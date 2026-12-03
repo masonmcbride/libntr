@@ -159,7 +159,14 @@ static void OSi_SendToPxi (u16 data)
 #endif
 #endif
 
-        {
+        #ifdef SDK_PORT
+       {
+           extern _Noreturn void HG_NativeResetCartridge(u32);
+           HG_NativeResetCartridge(parameter);
+       }
+#endif
+
+       {
             u16 id = (u16)OS_GetLockID();
             CARD_LockRom(id);
         }
