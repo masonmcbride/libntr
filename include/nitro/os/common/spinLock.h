@@ -88,6 +88,10 @@ u16 OS_ReadOwnerOfLockWord(OSLockWord * lockp);
 #define OS_ReadOwnerOfLockCartridge()  OS_ReadOwnerOfLockWord((OSLockWord *)HW_CTRDG_LOCK_BUF)
 #define OS_ReadOwnerOfLockCard()       OS_ReadOwnerOfLockWord((OSLockWord *)HW_CARD_LOCK_BUF)
 
+#ifdef SDK_PORT
+/* Native host executing either DS processor: 0 = ARM9, 1 = ARM7. */
+s32 OS_GetLockIDForProcessor(unsigned processor);
+#endif
 s32 OS_GetLockID(void);
 void OS_ReleaseLockID(u16 lockID);
 

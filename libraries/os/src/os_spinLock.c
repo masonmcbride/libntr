@@ -429,14 +429,39 @@ u16 OS_ReadOwnerOfLockWord (OSLockWord * lockp)
 }
 
 #ifdef SDK_PORT
-s32 OS_GetLockID( void )
-{
-    return 0;
-}
+/* Native equivalent of os_spinLock.c's CLZ bitmap allocator. The SDK
+ * reserves the low sixteen bits of word 1: 48 IDs in its selected CPU bank.
+ * IRQ masking is per host thread, so serialize shared ownership explicitly. */
+#include <pthread.h>
+static pthread_mutex_t portLockIdMutex = PTHREAD_MUTEX_INITIALIZER;
+static u32 portLockIdFree[2][2] = {{0xffffffffu, 0xffff0000u},{0xffffffffu, 0xffff0000u}};
 
-void OS_ReleaseLockID( u16 lockID )
+s32 OS_GetLockIDForProcessor(unsigned processor)
 {
-    return;
+    if(processor>1)__builtin_trap();
+    s32 result = OS_LOCK_ID_ERROR;
+    pthread_mutex_lock(&portLockIdMutex);
+    for (unsigned word = 0; word < 2; word++) {
+        if (!portLockIdFree[processor][word]) continue;
+        unsigned bit = (unsigned)__builtin_clz(portLockIdFree[processor][word]);
+        portLockIdFree[processor][word] &= ~(0x80000000u >> bit);
+        result = (processor?OS_SUBP_LOCK_ID_START:OS_MAINP_LOCK_ID_START) + word * 32 + bit;
+        break;
+    }
+    pthread_mutex_unlock(&portLockIdMutex);
+    return result;
+}
+s32 OS_GetLockID(void){return OS_GetLockIDForProcessor(OSi_ANYP_LOCK_ID_START==OS_SUBP_LOCK_ID_START);}
+
+void OS_ReleaseLockID(u16 lockID)
+{
+    unsigned processor=lockID>=OS_SUBP_LOCK_ID_START;
+    unsigned index = (unsigned)lockID - (processor?OS_SUBP_LOCK_ID_START:OS_MAINP_LOCK_ID_START);
+    SDK_ASSERT(index < 48);
+    if (index >= 48) __builtin_trap();
+    pthread_mutex_lock(&portLockIdMutex);
+    portLockIdFree[processor][index / 32] |= 0x80000000u >> (index % 32);
+    pthread_mutex_unlock(&portLockIdMutex);
 }
 #else
 #include <nitro/code32.h>
