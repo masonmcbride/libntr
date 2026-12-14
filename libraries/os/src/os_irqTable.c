@@ -33,11 +33,13 @@ void OSi_IrqNDma3(void);
 #endif
 #endif
 
-#if defined(SDK_PORT) && !defined(SDK_BUILD_MACOS)
+#if defined(SDK_PORT) && !defined(SDK_BUILD_MACOS) && \
+    !(defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
 void OSi_IrqVblank(void);
 #else
 OSIrqFunction OS_IRQTable[OS_IRQ_TABLE_MAX] = {
-#if defined(SDK_ARM9) || defined(SDK_BUILD_MACOS)
+#if defined(SDK_ARM9) || defined(SDK_BUILD_MACOS) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
     OS_IrqDummy,
 #else
     OSi_IrqVBlank,

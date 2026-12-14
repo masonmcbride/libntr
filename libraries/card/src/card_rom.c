@@ -9,7 +9,8 @@
 #include "../include/card_common.h"
 #include "../include/card_rom.h"
 
-#if SDK_VERSION_MAJOR == 4 && defined(SDK_PORT) && defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if SDK_VERSION_MAJOR == 4 && defined(SDK_PORT) && ((defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3)))
 #define HG_NATIVE_CARD 1
 #include <ntr_host.h>
 /* Owned by the serialized CARD operation, never by host storage. */

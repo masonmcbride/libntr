@@ -1,7 +1,8 @@
 #if (defined(SDK_ARM9) || defined(SDK_PORT))
 
 #include <nitro.h>
-#if defined(SDK_PORT) && defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if defined(SDK_PORT) && ((defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3)))
 #include <ntr_host.h>
 #endif
 
@@ -28,9 +29,13 @@ void CARDi_TaskThread (void *arg)
 	for (;;) {
 
 		OSIntrMode bak_psr = OS_DisableInterrupts();
+#ifdef CARD_NATIVE_WINDOWS
+		CARDi_WindowsWaitForWorkerRequest(p);
+#else
 		while ((p->flag & CARD_STAT_TASK) == 0) {
 			OS_SleepThread(NULL);
 		}
+#endif
 		(void)OS_RestoreInterrupts(bak_psr);
 		(*p->task_func)(p);
 	}
@@ -38,7 +43,8 @@ void CARDi_TaskThread (void *arg)
 
 BOOL CARDi_Request (CARDiCommon *p, int req_type, int retry_count)
 {
-#if defined(SDK_PORT) && defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if defined(SDK_PORT) && ((defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3)))
     /* The original worker, cache, cancellation and callback lifecycle remains
      * above this device boundary. Native addresses never enter a 32-bit FIFO. */
     CARDiCommandArg *c = p->cmd;

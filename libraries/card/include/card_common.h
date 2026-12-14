@@ -86,6 +86,10 @@ extern "C" {
 
 typedef s32 CARDiOwner;
 
+#if SDK_VERSION_MAJOR == 4 && defined(SDK_PORT) && defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3)
+#define CARD_NATIVE_WINDOWS 1
+#endif
+
 #if (SDK_VERSION_MAJOR == 4)
 typedef struct
 #ifdef SDK_PORT
@@ -164,7 +168,11 @@ typedef struct CARDiCommon {
 #else
 	OSThreadQueue busy_q[1];
 #endif
+#ifdef CARD_NATIVE_WINDOWS
+	volatile _Atomic(u32) flag;
+#else
 	volatile u32 flag;
+#endif
 #if	(defined(SDK_ARM9) || defined(SDK_PORT))
 	u32 flush_threshold_ic;
 	u32 flush_threshold_dc;
@@ -209,19 +217,29 @@ BOOL CARDi_WaitAsync(void);
 BOOL CARDi_TryWaitAsync(void);
 
 #if (SDK_VERSION_MAJOR == 4)
+#ifdef CARD_NATIVE_WINDOWS
+void CARDi_WindowsWaitTask(CARDiCommon *p, MIDmaCallback callback, void *callback_arg);
+void CARDi_WindowsEndTask(CARDiCommon *p);
+void CARDi_WindowsWaitForWorkerRequest(CARDiCommon *p);
+#endif
+
 static inline void CARDi_WaitTask (CARDiCommon * p, MIDmaCallback callback, void * callback_arg)
 {
 	OSIntrMode bak_psr = OS_DisableInterrupts();
 
-    #if !defined(SDK_PORT) || (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS))
+#ifdef CARD_NATIVE_WINDOWS
+	CARDi_WindowsWaitTask(p, callback, callback_arg);
+#else
+	#if !defined(SDK_PORT) || (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS))
 	while ((p->flag & CARD_STAT_BUSY) != 0) {
 		OS_SleepThread(p->busy_q);
 	}
-    #endif
+	#endif
 
 	p->flag |= CARD_STAT_BUSY;
 	p->callback = callback;
 	p->callback_arg = callback_arg;
+#endif
 
 	(void)OS_RestoreInterrupts(bak_psr);
 }
@@ -236,8 +254,12 @@ static inline void CARDi_EndTask (CARDiCommon * p, BOOL is_own_task)
 	{
 		OSIntrMode bak_psr = OS_DisableInterrupts();
 
+#ifdef CARD_NATIVE_WINDOWS
+		CARDi_WindowsEndTask(p);
+#else
 		p->flag &= ~(CARD_STAT_BUSY | CARD_STAT_TASK | CARD_STAT_CANCEL);
 		OS_WakeupThread(p->busy_q);
+#endif
 
 		if ((p->flag & CARD_STAT_RECV) != 0) {
 			OS_WakeupThreadDirect(p->thread);

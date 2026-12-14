@@ -2,7 +2,8 @@
 #include <nitro/code32.h>
 
 #ifdef SDK_PORT
-#if defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
 extern void SIM_PollVBlank(void);
 static _Thread_local OSIntrMode native_interrupt_mask;
 static OSIntrMode Native_RestoreInterruptMask(OSIntrMode state, OSIntrMode bits)
@@ -15,7 +16,8 @@ static OSIntrMode Native_RestoreInterruptMask(OSIntrMode state, OSIntrMode bits)
 #endif
 OSIntrMode OS_EnableInterrupts( void )
 {
-#if defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
     return Native_RestoreInterruptMask(0, HW_PSR_IRQ_DISABLE);
 #else
     return 0;
@@ -24,7 +26,8 @@ OSIntrMode OS_EnableInterrupts( void )
 
 OSIntrMode OS_DisableInterrupts( void )
 {
-#if defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
     OSIntrMode previous = native_interrupt_mask & HW_PSR_IRQ_DISABLE;
     native_interrupt_mask |= HW_PSR_IRQ_DISABLE;
     return previous;
@@ -40,7 +43,8 @@ OSProcMode OS_GetProcMode( void )
 
 OSIntrMode OS_DisableInterrupts_IrqAndFiq( void )
 {
-#if defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
     OSIntrMode bits = HW_PSR_IRQ_DISABLE | HW_PSR_FIQ_DISABLE;
     OSIntrMode previous = native_interrupt_mask & bits;
     native_interrupt_mask |= bits;
@@ -52,7 +56,8 @@ OSIntrMode OS_DisableInterrupts_IrqAndFiq( void )
 
 OSIntrMode OS_RestoreInterrupts( OSIntrMode state )
 {
-#if defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
     return Native_RestoreInterruptMask(state, HW_PSR_IRQ_DISABLE);
 #else
     return 0;
@@ -61,7 +66,8 @@ OSIntrMode OS_RestoreInterrupts( OSIntrMode state )
 
 OSIntrMode OS_EnableInterrupts_IrqAndFiq( void )
 {
-#if defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
     return Native_RestoreInterruptMask(0, HW_PSR_IRQ_DISABLE | HW_PSR_FIQ_DISABLE);
 #else
     return 0;
@@ -70,7 +76,8 @@ OSIntrMode OS_EnableInterrupts_IrqAndFiq( void )
 
 OSIntrMode OS_RestoreInterrupts_IrqAndFiq( OSIntrMode state )
 {
-#if defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
     return Native_RestoreInterruptMask(state, HW_PSR_IRQ_DISABLE | HW_PSR_FIQ_DISABLE);
 #else
     return 0;
@@ -79,7 +86,8 @@ OSIntrMode OS_RestoreInterrupts_IrqAndFiq( OSIntrMode state )
 
 OSIntrMode_Irq OS_GetCpsrIrq( void )
 {
-#if defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
     return (OSIntrMode_Irq)(native_interrupt_mask & HW_PSR_IRQ_DISABLE);
 #else
     return 0;

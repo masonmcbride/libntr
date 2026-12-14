@@ -320,7 +320,7 @@ REGType32v s_reg_GXS_DB_DISPCNT;
 REGType16v s_reg_GXS_DB_MASTER_BRIGHT;
 
 //ioreg_MI
-#ifdef SDK_BUILD_MACOS
+#if defined(SDK_BUILD_MACOS) || (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
 REGType32v s_reg_MI_DMA[16];
 #else
 REGType32v s_reg_MI_DMA0SAD;
@@ -399,32 +399,44 @@ REGType16v s_reg_SPI_SPICNT;
 REGType16v s_reg_SPI_SPID;
 
 //mmap_shared
-#ifdef SDK_BUILD_MACOS
+#if defined(SDK_BUILD_MACOS) || (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
 _Alignas(32)
 #endif
 u8 s_HW_MAIN_MEM_SYSTEM[HW_MAIN_MEM_SYSTEM_SIZE];
-#ifdef SDK_BUILD_MACOS
+#if defined(SDK_BUILD_MACOS) || (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
 _Alignas(32)
 #endif
 u8 s_HW_ARENA_INFO_BUF[sizeof(OSArenaInfo)];
-#ifdef SDK_BUILD_MACOS
+#if defined(SDK_BUILD_MACOS) || (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
 _Alignas(32)
 #endif
 u8 s_HW_MAIN_MEM_SUB[0x400000];
 
 //mmap_global
-#ifdef SDK_BUILD_MACOS
+#if defined(SDK_BUILD_MACOS) || (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
 _Alignas(32)
 #endif
 u8 s_HW_MAIN_MEM[0x800000];
-#ifdef SDK_BUILD_MACOS
+#if defined(SDK_BUILD_MACOS) || (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
 _Alignas(32)
 #endif
 u8 s_HW_MAIN_MEM_EX[0x800000];
+#ifdef SDK_BUILD_WIN64
+/* Preserve each display's contiguous BG and OBJ palette address range when
+ * COFF separates global variables into independently sorted sections. */
+_Alignas(32) u8 s_HW_PLTT[0x400];
+_Alignas(32) u8 s_HW_DB_PLTT[0x400];
+__asm__(".globl s_HW_BG_PLTT, s_HW_OBJ_PLTT, s_HW_DB_BG_PLTT, s_HW_DB_OBJ_PLTT\n"
+        ".set s_HW_BG_PLTT, s_HW_PLTT\n"
+        ".set s_HW_OBJ_PLTT, s_HW_PLTT + 0x200\n"
+        ".set s_HW_DB_BG_PLTT, s_HW_DB_PLTT\n"
+        ".set s_HW_DB_OBJ_PLTT, s_HW_DB_PLTT + 0x200\n");
+#else
 u8 s_HW_BG_PLTT[0x200];
 u8 s_HW_OBJ_PLTT[0x200];
 u8 s_HW_DB_BG_PLTT[0x200];
 u8 s_HW_DB_OBJ_PLTT[0x200];
+#endif
 u8 s_HW_BG_VRAM[0x80000];
 u8 s_HW_DB_BG_VRAM[0x20000];
 u8 s_HW_OBJ_VRAM[0x40000];
@@ -434,7 +446,7 @@ u8 s_HW_OAM[0x400];
 u8 s_HW_DB_OAM[0x400];
 u8 s_HW_CTRDG_ROM[0x20000];
 u8 s_HW_EXT_WRAM[0x40000];
-#ifdef SDK_BUILD_MACOS
+#if defined(SDK_BUILD_MACOS) || (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
 _Alignas(32)
 #endif
 u8 s_HW_PRV_WRAM[0x10000];

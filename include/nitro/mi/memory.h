@@ -90,7 +90,11 @@ static inline void MI_CpuFillFast (void * dest, u32 data, u32 size)
 	SDK_ASSERTMSG((size & 3) == 0, "size & 3 must be 0");
 	SDK_ASSERTMSG(((u32)dest & 3) == 0, "source address must be in 4-byte alignment");
 
-  #ifdef SDK_PORT
+  #if defined(SDK_BUILD_WIN64)
+  u32 *words = (u32 *)dest;
+  for (u32 i = 0; i < size / sizeof(*words); ++i)
+    words[i] = data;
+  #elif defined(SDK_PORT)
   memset( dest, data, size );
   #else
 	MIi_CpuClearFast(data, dest, size);

@@ -18,7 +18,7 @@ extern "C" {
  */
 
 // MI_StopDma and MIi_DmaSet access this register block by byte offset.
-#ifdef SDK_BUILD_MACOS
+#if defined(SDK_BUILD_MACOS) || (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3))
 extern REGType32v s_reg_MI_DMA[16];
 #define s_reg_MI_DMA0SAD s_reg_MI_DMA[0]
 #define s_reg_MI_DMA0DAD s_reg_MI_DMA[1]

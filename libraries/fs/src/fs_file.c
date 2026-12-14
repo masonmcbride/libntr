@@ -1,5 +1,6 @@
 /* Native cartridge uses the original archive commands, not simulator stdio. */
-#if SDK_VERSION_MAJOR == 4 && defined(SDK_PORT) && defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if SDK_VERSION_MAJOR == 4 && defined(SDK_PORT) && ((defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || \
+    (defined(SDK_BUILD_WIN64) && defined(SDK_NATIVE_G3)))
 #define HG_NATIVE_CARD_FS 1
 #endif
 #if SDK_VERSION_MAJOR == 5

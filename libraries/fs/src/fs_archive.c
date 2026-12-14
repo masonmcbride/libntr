@@ -287,16 +287,16 @@ static FSResult FSi_WriteMemCallback (FSArchive *p_arc, const void *src, u32 pos
 	return FS_RESULT_SUCCESS;
 }
 
-#if defined(__APPLE__) && defined(__aarch64__)
+#if (defined(__APPLE__) && defined(__aarch64__)) || defined(SDK_BUILD_WIN64)
 #include <stdint.h>
 #endif
 
 static FSResult FSi_ReadMemoryCore (FSArchive *p_arc, void *dst, u32 pos, u32 size)
 {
-#if defined(__APPLE__) && defined(__aarch64__)
+#if (defined(__APPLE__) && defined(__aarch64__)) || defined(SDK_BUILD_WIN64)
     /*
      * The original SDK stores cached FAT/FNT addresses in u32 fields.
-     * On ARM64 these fields retain only the low 32 address bits.
+     * On a 64-bit host these fields retain only the low 32 address bits.
      *
      * load_mem owns the full native allocation. Reconstruct the cache
      * address from its 32-bit coordinate, preserving the original

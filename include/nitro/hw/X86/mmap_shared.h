@@ -149,13 +149,18 @@ extern u8 s_HW_ARENA_INFO_BUF[sizeof(OSArenaInfo)];
 #define HW_SHARED_LOCK_BUF              (HW_VRAM_C_LOCK_BUF)
 #define HW_SHARED_LOCK_BUF_END          (HW_INIT_LOCK_BUF + 8)
 
-#if defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)
+#if (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS)) || defined(SDK_BUILD_WIN64)
 #define HW_CHECK_DEBUGGER_SW (HW_MAIN_MEM + 0x007ffc10)
 #else
 #define HW_CHECK_DEBUGGER_SW     0x027ffc10     // (u16)debugger check switch. if 0 check buf1, else buf2.
 #endif
+#if defined(SDK_BUILD_WIN64)
+#define HW_CHECK_DEBUGGER_BUF1 (HW_MAIN_MEM + 0x007ff814)
+#define HW_CHECK_DEBUGGER_BUF2 (HW_MAIN_MEM + 0x007ffc14)
+#else
 #define HW_CHECK_DEBUGGER_BUF1   0x027ff814     // (u16)debugger checker. 1 if run on debugger.
 #define HW_CHECK_DEBUGGER_BUF2   0x027ffc14     // (u16)debugger checker. 1 if run on debugger.
+#endif
 
 
 #ifdef __cplusplus

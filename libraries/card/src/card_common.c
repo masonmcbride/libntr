@@ -10,6 +10,55 @@
 #endif
 #include "../include/card_spi.h"
 
+#ifdef CARD_NATIVE_WINDOWS
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <stdlib.h>
+
+// The native worker executes on a real thread. Coordinate its two wait
+// predicates without the single-CPU SDK's sleeping queue or polling delay.
+static SRWLOCK task_lock = SRWLOCK_INIT;
+static CONDITION_VARIABLE task_changed = CONDITION_VARIABLE_INIT;
+
+static void wait_for_change(void)
+{
+    if (!SleepConditionVariableSRW(&task_changed, &task_lock, INFINITE, 0))
+        abort();
+}
+
+static void wait_until_idle(const CARDiCommon *p)
+{
+    while (p->flag & CARD_STAT_BUSY)
+        wait_for_change();
+}
+
+void CARDi_WindowsWaitTask(CARDiCommon *p, MIDmaCallback callback, void *callback_arg)
+{
+    AcquireSRWLockExclusive(&task_lock);
+    wait_until_idle(p);
+    p->flag |= CARD_STAT_BUSY;
+    p->callback = callback;
+    p->callback_arg = callback_arg;
+    ReleaseSRWLockExclusive(&task_lock);
+}
+
+void CARDi_WindowsEndTask(CARDiCommon *p)
+{
+    AcquireSRWLockExclusive(&task_lock);
+    p->flag &= ~(CARD_STAT_BUSY | CARD_STAT_TASK | CARD_STAT_CANCEL);
+    WakeAllConditionVariable(&task_changed);
+    ReleaseSRWLockExclusive(&task_lock);
+}
+
+void CARDi_WindowsWaitForWorkerRequest(CARDiCommon *p)
+{
+    AcquireSRWLockExclusive(&task_lock);
+    while (!(p->flag & CARD_STAT_TASK))
+        wait_for_change();
+    ReleaseSRWLockExclusive(&task_lock);
+}
+#endif
+
 CARDiCommon cardi_common ATTRIBUTE_ALIGN(32);
 static CARDiCommandArg cardi_arg ATTRIBUTE_ALIGN(32);
 
@@ -27,9 +76,16 @@ void CARDi_SetTask (void (*task)(CARDiCommon *))
 
 	p->cur_th = p->thread;
 	p->task_func = task;
+#ifdef CARD_NATIVE_WINDOWS
+	AcquireSRWLockExclusive(&task_lock);
+	p->flag |= CARD_STAT_TASK;
+	WakeAllConditionVariable(&task_changed);
+	ReleaseSRWLockExclusive(&task_lock);
+#else
 	p->flag |= CARD_STAT_TASK;
 
 	OS_WakeupThreadDirect(p->thread);
+#endif
 }
 
 static 
@@ -189,19 +245,31 @@ BOOL CARDi_WaitAsync (void)
 {
 #if SDK_VERSION_MAJOR == 4
 	CARDiCommon *const p = &cardi_common;
+#ifdef CARD_NATIVE_WINDOWS
+	BOOL finished;
+#endif
 	SDK_ASSERT(CARD_IsAvailable());
 
 	{
 		OSIntrMode bak_psr = OS_DisableInterrupts();
-        #if !defined(SDK_PORT) || (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS))
+#ifdef CARD_NATIVE_WINDOWS
+		AcquireSRWLockExclusive(&task_lock);
+		wait_until_idle(p);
+		finished = p->cmd->result == CARD_RESULT_SUCCESS;
+		ReleaseSRWLockExclusive(&task_lock);
+#elif !defined(SDK_PORT) || (defined(SDK_AARCH64) && defined(SDK_BUILD_MACOS))
 		while ((p->flag & CARD_STAT_BUSY) != 0) {
 			OS_SleepThread(p->busy_q);
 		}
-        #endif
+#endif
 		(void)OS_RestoreInterrupts(bak_psr);
 	}
 
+#ifdef CARD_NATIVE_WINDOWS
+	return finished;
+#else
 	return (p->cmd->result == CARD_RESULT_SUCCESS);
+#endif
 #elif SDK_VERSION_MAJOR == 5
   	SDK_ASSERT(CARD_IsAvailable());
   	return CARDi_WaitForTask(&cardi_common, FALSE, NULL, NULL);
